@@ -50,14 +50,14 @@ class CiDependencyLockTests(unittest.TestCase):
 
         self.assertRegex(
             requirements_in,
-            r"(?m)^coverage\[toml\]>=7\.16\.1;\s*python_version < '3\.11'$",
+            r"(?m)^coverage\[toml\]>=7\.16\.2;\s*python_version < '3\.11'$",
         )
         self.assertRegex(
             requirements_in,
-            r"(?m)^coverage\[toml\]>=7\.17\.3;\s*python_version >= '3\.11'$",
+            r"(?m)^coverage\[toml\]>=7\.18\.0;\s*python_version >= '3\.11'$",
         )
         lock_lines = requirements_lock.splitlines()
-        for marker, expected_version in (("< '3.11'", "7.16."), (">= '3.11'", "7.17.3")):
+        for marker, expected_version in (("< '3.11'", "7.16."), (">= '3.11'", "7.18.0")):
             index = next(
                 i
                 for i, line in enumerate(lock_lines)
