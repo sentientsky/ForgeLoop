@@ -28,7 +28,7 @@ The exception must:
 - record unresolved findings and why they are acceptable, with no unresolved critical/high security finding;
 - require a minimum seven-day public review period for the release-critical change;
 - expire no later than 90 days after acknowledgement and require renewal for another stable promotion;
-- leave provider-erasure and external-tool acceptance gates unchanged. A waiver cannot create provider evidence or make an expired test current.
+- never waive current external-tool acceptance evidence or provider evidence for a connector that is shipped or claimed as supported. If no external memory-store connector ships, a separate 90-day `not_applicable` scope record may be used without any third-party erasure claim.
 
 The waiver must not be described as an independent review, a second-maintainer approval, or evidence that two-person governance exists. Normal branch-protection settings must be reported accurately; the waiver does not itself change GitHub settings.
 
@@ -40,6 +40,7 @@ The `independent_review` manifest entry uses `status: "waived"` and records `wai
 - It does not remove the value of recruiting a second maintainer or establish equivalent assurance.
 - The stable gate should report the waiver as `waived` or `accepted-risk`, never as `independent review passed`.
 - Issue #40 may be closed as superseded only after this proposal has completed the governance review period, is merged, and the release gate has implemented the explicit waiver state. It must not be closed as evidence that an independent maintainer was found.
+- Issue #41 may be closed as out of scope for the current core-only release only after a current scope record exists and the release gate confirms no provider implementation is shipped. Reopen it before introducing a connector or making provider-erasure claims.
 
 ## Review requirements
 
