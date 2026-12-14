@@ -18,10 +18,11 @@
     "reason": "A trusted independent maintainer and review history are required before this may pass."
   },
   "external_erasure": {
-    "status": "blocked",
-    "updated_on": "2026-10-18",
-    "valid_until": "2026-11-17",
+    "status": "not_applicable",
+    "updated_on": "2026-12-14",
+    "valid_until": "2027-03-14",
     "evidence_path": "docs/governance/README.md",
-    "reason": "No provider-specific deletion adapter, evidence bundle, and repeatable integration test exist."
+    "scope": "no-external-memory-store-connector",
+    "reason": "No external memory-store connector ships; provider erasure is not claimed."
   }
 }

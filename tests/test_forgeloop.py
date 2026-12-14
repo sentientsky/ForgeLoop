@@ -5,7 +5,7 @@ import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
@@ -833,11 +833,11 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertFalse(source_report["stable_ready"])
         self.assertFalse(stable_report["ok"])
         stable_checks = {check["name"]: check["status"] for check in stable_report["checks"]}
-        self.assertEqual("pass", stable_checks["stable-claude-acceptance"])
         self.assertEqual(
-            {"stable-independent-review", "stable-external-erasure-evidence"},
+            {"stable-claude-acceptance", "stable-independent-review"},
             {name for name, status in stable_checks.items() if status == "block"},
         )
+        self.assertEqual("pass", stable_checks["stable-external-erasure-evidence"])
 
     def test_release_gate_cli_reports_decision(self) -> None:
         root = Path(__file__).resolve().parents[1]
@@ -887,6 +887,143 @@ class ReleaseGateTests(unittest.TestCase):
 
         self.assertTrue(report["ok"])
         self.assertTrue(report["stable_ready"])
+
+    def test_stable_gate_accepts_explicit_solo_maintainer_risk_waiver(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self._write_release_fixture(root)
+            evidence = self._passing_stable_evidence()
+            today = datetime.now(timezone.utc).date()
+            evidence["independent_review"] = {
+                "status": "waived",
+                "updated_on": today.isoformat(),
+                "valid_until": (today + timedelta(days=90)).isoformat(),
+                "evidence_path": "docs/evidence/review.md",
+                "waiver_owner": "sentientsky",
+                "waiver_acknowledgement": "accepted-risk",
+                "review_url": "https://github.com/example/repo/pull/2",
+                "public_review_days": 7,
+                "ci_status": "passed",
+                "unresolved_critical_high": 0,
+                "independent_human_review": False,
+                "branch_protection_checked": True,
+                "branch_protection_summary": "Zero required approvals; owner-only review remains a disclosed limitation.",
+            }
+            (root / "docs/release/stable-evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+
+            with patch("forgeloop.release_gate.doctor_report", return_value={"ok": True}):
+                report = release_gate_report(root, target="stable")
+
+        review_check = next(item for item in report["checks"] if item["name"] == "stable-independent-review")
+        self.assertTrue(report["stable_ready"])
+        self.assertEqual("pass", review_check["status"])
+        self.assertIn("no independent human review is asserted", review_check["message"])
+        self.assertEqual("not-performed", review_check["details"]["independent_human_review"])
+
+    def test_stable_gate_rejects_waiver_that_misstates_human_review(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self._write_release_fixture(root)
+            evidence = self._passing_stable_evidence()
+            today = datetime.now(timezone.utc).date()
+            evidence["independent_review"] = {
+                "status": "waived",
+                "updated_on": today.isoformat(),
+                "valid_until": (today + timedelta(days=90)).isoformat(),
+                "evidence_path": "docs/evidence/review.md",
+                "waiver_owner": "sentientsky",
+                "waiver_acknowledgement": "accepted-risk",
+                "review_url": "https://github.com/example/repo/pull/2",
+                "public_review_days": 7,
+                "ci_status": "passed",
+                "unresolved_critical_high": 0,
+                "independent_human_review": True,
+                "branch_protection_checked": True,
+                "branch_protection_summary": "Owner-only review.",
+            }
+            (root / "docs/release/stable-evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+
+            with patch("forgeloop.release_gate.doctor_report", return_value={"ok": True}):
+                report = release_gate_report(root, target="stable")
+
+        review_check = next(item for item in report["checks"] if item["name"] == "stable-independent-review")
+        self.assertFalse(report["stable_ready"])
+        self.assertEqual("block", review_check["status"])
+        self.assertIn("no independent human review occurred", review_check["message"])
+
+    def test_stable_gate_rejects_solo_waiver_over_90_days(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self._write_release_fixture(root)
+            evidence = self._passing_stable_evidence()
+            today = datetime.now(timezone.utc).date()
+            evidence["independent_review"] = {
+                "status": "waived",
+                "updated_on": today.isoformat(),
+                "valid_until": (today + timedelta(days=91)).isoformat(),
+                "evidence_path": "docs/evidence/review.md",
+                "waiver_owner": "sentientsky",
+                "waiver_acknowledgement": "accepted-risk",
+                "review_url": "https://github.com/example/repo/pull/2",
+                "public_review_days": 7,
+                "ci_status": "passed",
+                "unresolved_critical_high": 0,
+                "independent_human_review": False,
+                "branch_protection_checked": True,
+                "branch_protection_summary": "Owner-only review.",
+            }
+            (root / "docs/release/stable-evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+
+            with patch("forgeloop.release_gate.doctor_report", return_value={"ok": True}):
+                report = release_gate_report(root, target="stable")
+
+        review_check = next(item for item in report["checks"] if item["name"] == "stable-independent-review")
+        self.assertEqual("block", review_check["status"])
+        self.assertIn("may not exceed 90 days", review_check["message"])
+
+    def test_stable_gate_accepts_provider_erasure_as_not_applicable_without_connector(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self._write_release_fixture(root)
+            (root / "docs/governance").mkdir(parents=True, exist_ok=True)
+            (root / "docs/governance/README.md").write_text(
+                "No external memory-store connector ships.\n", encoding="utf-8"
+            )
+            evidence = self._passing_stable_evidence()
+            evidence["external_erasure"] = self._no_provider_connector_evidence()
+            (root / "docs/release/stable-evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+
+            with patch("forgeloop.release_gate.doctor_report", return_value={"ok": True}):
+                report = release_gate_report(root, target="stable")
+
+        erasure_check = next(item for item in report["checks"] if item["name"] == "stable-external-erasure-evidence")
+        self.assertTrue(report["stable_ready"])
+        self.assertEqual("pass", erasure_check["status"])
+        self.assertIn("third-party erasure is not claimed", erasure_check["message"])
+        self.assertEqual("not-applicable", erasure_check["details"]["decision"])
+
+    def test_stable_gate_requires_provider_evidence_when_adapter_exists(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self._write_release_fixture(root)
+            provider_dir = root / "forgeloop" / "providers"
+            provider_dir.mkdir(parents=True)
+            (provider_dir / "qdrant.py").write_text("class QdrantProvider: pass\n", encoding="utf-8")
+            (root / "docs/governance").mkdir(parents=True, exist_ok=True)
+            (root / "docs/governance/README.md").write_text(
+                "No external memory-store connector ships.\n", encoding="utf-8"
+            )
+            evidence = self._passing_stable_evidence()
+            evidence["external_erasure"] = self._no_provider_connector_evidence()
+            (root / "docs/release/stable-evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+
+            with patch("forgeloop.release_gate.doctor_report", return_value={"ok": True}):
+                report = release_gate_report(root, target="stable")
+
+        erasure_check = next(item for item in report["checks"] if item["name"] == "stable-external-erasure-evidence")
+        self.assertFalse(report["stable_ready"])
+        self.assertEqual("block", erasure_check["status"])
+        self.assertIn("provider-specific erasure evidence is required", erasure_check["message"])
 
     def test_stable_gate_requires_canonical_clean_session_tree_status(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -1006,6 +1143,18 @@ class ReleaseGateTests(unittest.TestCase):
                 "verification_method": "provider deletion receipt and repeatable integration test",
                 "valid_until": "2999-12-31",
             },
+        }
+
+    @staticmethod
+    def _no_provider_connector_evidence() -> dict[str, object]:
+        today = datetime.now(timezone.utc).date()
+        return {
+            "status": "not_applicable",
+            "updated_on": today.isoformat(),
+            "valid_until": (today + timedelta(days=90)).isoformat(),
+            "evidence_path": "docs/governance/README.md",
+            "scope": "no-external-memory-store-connector",
+            "reason": "No external memory-store connector ships; provider erasure is not claimed.",
         }
 
 

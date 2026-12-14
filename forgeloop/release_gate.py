@@ -112,7 +112,7 @@ def release_gate_report(root: Path, target: str = "source-alpha") -> dict[str, A
         (
             "independent_review",
             "stable-independent-review",
-            "Independent maintainer review has a current structured evidence record.",
+            "Independent maintainer review or a documented solo-maintainer risk waiver is current.",
             "Independent maintainer review is not yet available.",
         ),
         (
@@ -129,7 +129,13 @@ def release_gate_report(root: Path, target: str = "source-alpha") -> dict[str, A
             checks,
             check_name,
             "pass" if passed else "block",
-            passed_message if passed else f"{blocked_message} {reason}",
+            (
+                "Solo-maintainer risk waiver is accepted; no independent human review is asserted."
+                if passed and evidence_name == "independent_review" and details.get("decision") == "accepted-risk"
+                else "No external memory-store connector is shipped; third-party erasure is not claimed."
+                if passed and evidence_name == "external_erasure" and details.get("decision") == "not-applicable"
+                else passed_message if passed else f"{blocked_message} {reason}"
+            ),
             details,
         )
 
@@ -229,6 +235,10 @@ def _stable_evidence_status(
     entry = manifest.get(evidence_name)
     if not isinstance(entry, dict):
         return False, "The required evidence entry is missing.", {}
+    if evidence_name == "independent_review" and entry.get("status") == "waived":
+        return _solo_maintainer_waiver_status(root, entry)
+    if evidence_name == "external_erasure" and entry.get("status") == "not_applicable":
+        return _external_erasure_scope_status(root, entry)
     if entry.get("status") != "passed":
         return False, "The evidence entry is deliberately marked blocked.", {}
 
@@ -262,6 +272,93 @@ def _stable_evidence_status(
             return False, "The evidence entry is missing required structured details.", {}
 
     return True, "", {"evidence_path": str(evidence_path), "updated_on": str(entry["updated_on"])}
+
+
+def _solo_maintainer_waiver_status(
+    root: Path, entry: dict[str, Any]
+) -> tuple[bool, str, dict[str, str]]:
+    evidence_path = entry.get("evidence_path")
+    if not _is_safe_evidence_path(root, evidence_path):
+        return False, "The waiver evidence path is missing, unsafe, or unavailable.", {}
+    updated_on = entry.get("updated_on")
+    valid_until = entry.get("valid_until")
+    if not _is_iso_date(updated_on) or not _is_current_validity(valid_until):
+        return False, "The waiver date is malformed, in the future, or expired.", {}
+    try:
+        issued = date.fromisoformat(updated_on)
+        expires = date.fromisoformat(valid_until)
+    except (TypeError, ValueError):
+        return False, "The waiver dates are malformed.", {}
+    if (expires - issued).days > 90:
+        return False, "The solo-maintainer waiver may not exceed 90 days.", {}
+
+    required_text = ("waiver_owner", "waiver_acknowledgement", "review_url", "branch_protection_summary")
+    if any(not _is_short_text(entry.get(field)) for field in required_text):
+        return False, "The solo-maintainer waiver is missing required acknowledgement details.", {}
+    if entry.get("waiver_acknowledgement") != "accepted-risk":
+        return False, "The solo maintainer has not explicitly accepted the review risk.", {}
+    if not _is_github_pull_request_url(entry.get("review_url")):
+        return False, "The waiver needs an HTTPS GitHub pull-request URL.", {}
+    public_review_days = entry.get("public_review_days")
+    if isinstance(public_review_days, bool) or not isinstance(public_review_days, int) or public_review_days < 7:
+        return False, "The release-critical pull request needs at least seven public review days.", {}
+    unresolved_findings = entry.get("unresolved_critical_high")
+    if (
+        entry.get("ci_status") != "passed"
+        or isinstance(unresolved_findings, bool)
+        or not isinstance(unresolved_findings, int)
+        or unresolved_findings != 0
+    ):
+        return False, "Required checks must pass with no unresolved critical or high findings.", {}
+    if entry.get("independent_human_review") is not False:
+        return False, "A waiver must accurately state that no independent human review occurred.", {}
+    if entry.get("branch_protection_checked") is not True:
+        return False, "Current branch protection must be checked and accurately documented.", {}
+
+    return True, "", {
+        "evidence_path": str(evidence_path),
+        "updated_on": str(updated_on),
+        "decision": "accepted-risk",
+        "independent_human_review": "not-performed",
+    }
+
+
+def _external_erasure_scope_status(
+    root: Path, entry: dict[str, Any]
+) -> tuple[bool, str, dict[str, str]]:
+    evidence_path = entry.get("evidence_path")
+    if not _is_safe_evidence_path(root, evidence_path):
+        return False, "The scope evidence path is missing, unsafe, or unavailable.", {}
+    updated_on = entry.get("updated_on")
+    valid_until = entry.get("valid_until")
+    if not _is_iso_date(updated_on) or not _is_current_validity(valid_until):
+        return False, "The scope review date is malformed, in the future, or expired.", {}
+    try:
+        issued = date.fromisoformat(updated_on)
+        expires = date.fromisoformat(valid_until)
+    except (TypeError, ValueError):
+        return False, "The scope review dates are malformed.", {}
+    if (expires - issued).days > 90:
+        return False, "The no-connector scope review may not exceed 90 days.", {}
+    if entry.get("scope") != "no-external-memory-store-connector":
+        return False, "The no-connector scope marker is missing or unsupported.", {}
+    if not _is_short_text(entry.get("reason")):
+        return False, "The no-connector scope review needs a concise reason.", {}
+    scope_text = _read(root / evidence_path).casefold()
+    if "no external memory-store connector" not in scope_text:
+        return False, "The linked scope evidence does not document that no connector ships.", {}
+    provider_root = root / "forgeloop" / "providers"
+    if provider_root.is_symlink():
+        return False, "The provider directory is a symlink; scope cannot be verified.", {}
+    if provider_root.is_dir() and any(path.is_file() for path in provider_root.rglob("*.py")):
+        return False, "Provider implementation files exist; provider-specific erasure evidence is required.", {}
+
+    return True, "", {
+        "evidence_path": str(evidence_path),
+        "updated_on": str(updated_on),
+        "decision": "not-applicable",
+        "external_memory_store_connector": "not-shipped",
+    }
 
 
 def _is_safe_evidence_path(root: Path, value: Any) -> bool:

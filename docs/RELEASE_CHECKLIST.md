@@ -50,11 +50,10 @@ python -m forgeloop release gate . --target stable
 
 Do not promote ForgeLoop as stable production until this command passes and the following are true:
 
-- `docs/release/stable-evidence.json` is updated from `blocked` to `passed` only after a maintainer has reviewed the linked evidence, and each record has a current `valid_until` date. The release gate validates this manifest's shape, dates, paths, and constrained attestation fields; it does not contact external providers, authenticate a tool session, or replace human review.
+- `docs/release/stable-evidence.json` records current evidence. Independent review may be recorded as `passed` only with a genuine independent maintainer review. If no independent maintainer is available, the review control may instead be recorded as `waived` with an explicit solo-maintainer risk acceptance, following `GOVERNANCE.md`. A waiver is not a review pass and must not be described as one. Each record needs a current `valid_until` date. The release gate validates structure and dates; it does not independently verify attestations, GitHub settings, provider receipts, or external tool sessions.
 - Claude Code has a fresh clean-session acceptance record with the exact command, result, date, tool version, and unchanged working tree.
-- At least one trusted independent maintainer can review and approve changes.
-- Branch protection requires passing checks, conversation resolution, one independent approval, and code-owner review.
-- External-store erasure claims are backed by provider-specific deletion evidence and repeatable tests.
+- Either an independent maintainer reviewed the release and branch protection requires independent approval and code-owner review, or a valid solo-maintainer waiver records the actual branch-protection state, at least seven public review days, passing checks, and zero unresolved critical or high security findings.
+- If an external memory-store connector ships or is claimed as supported, provider-specific deletion evidence and repeatable tests are required. If none ships, a current `not_applicable` scope record may be used; it must state plainly that ForgeLoop does not provide or claim third-party erasure. This scope record expires within 90 days and must be replaced if a connector is added.
 - Open security, dependency, and Scorecard maturity findings have been reviewed honestly.
 - Public docs avoid fixed token-saving percentages unless the claim links to reproducible measurement.
 - Public docs avoid legal-certification claims unless formal evidence exists.

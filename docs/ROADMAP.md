@@ -11,23 +11,23 @@ Automated evidence:
 - Hosted CI tests Python 3.10 through 3.14 on Ubuntu, Windows, and macOS; lint, validation, and isolated CLI wheel smoke tests run on Ubuntu.
 - CodeQL and a bounded seeded fuzz workflow run on GitHub Actions.
 - `forgeloop compat` confirms profile files only. It does not launch external coding tools or prove they loaded instructions. The clean-session protocol is a manually executed, evidence-recorded behaviour check.
-- Claude Code CLI acceptance passed on 2026-11-12 and is recorded as current through 2026-12-12. Codex CLI passed on 2026-09-24, but refresh attempts on 2026-11-12 and 2026-11-19 were blocked by the local execution policy before files were read; the latest attempt also missed the pointer-first command criterion. Repeat it before presenting Codex acceptance as freshly verified. Evidence and limits are in `docs/compatibility/deployment-evals/2026-05-18-clean-session-acceptance.md`.
+- Claude Code CLI acceptance passed on 2026-11-12 but expired on 2026-12-12 and must be rerun. Codex CLI passed on 2026-09-24, but refresh attempts on 2026-11-12 and 2026-11-19 were blocked by the local execution policy before files were read; the latest attempt also missed the pointer-first command criterion. Repeat it before presenting Codex acceptance as freshly verified. Evidence and limits are in `docs/compatibility/deployment-evals/2026-05-18-clean-session-acceptance.md`.
 - The Python wheel is an internal smoke-test artifact only; no PyPI distribution is published.
 
 ## Before Stable Promotion
 
-- Keep `docs/release/stable-evidence.json` blocked until each linked evidence record is current, reviewed, complete, and has a valid expiry. The manifest prevents documentation wording changes from silently changing the stable-release decision; it is not proof on its own.
-- Refresh Claude Code clean-session acceptance before its 2026-12-12 expiry or after material instruction/client changes. Add desktop/UI acceptance only if a specific desktop integration is claimed.
-- Add a second trusted maintainer. Until then, independent human review is unavailable; do not count AI review or self-approval as a substitute.
-- Change branch protection to require at least one independent approval and code-owner review after a second maintainer is active. Current protection enforces nine CI contexts, but requires zero approvals and does not require code-owner review.
+- Keep `docs/release/stable-evidence.json` blocked until each linked evidence record is current, reviewed, complete, and has a valid expiry. A solo-maintainer waiver is an explicit risk acceptance, not independent review; the gate validates its shape but cannot verify the underlying owner attestation.
+- Refresh Claude Code clean-session acceptance, which expired on 2026-12-12, and repeat after material instruction/client changes. Add desktop/UI acceptance only if a specific desktop integration is claimed.
+- Continue recruiting a second trusted maintainer. Until one is available, a time-limited solo-maintainer waiver may be used only under the controls in `GOVERNANCE.md` and `docs/RELEASE_CHECKLIST.md`; never count AI review or self-approval as independent human review.
+- Current branch protection enforces nine CI contexts, but requires zero approvals and does not require code-owner review. A waiver must report this state accurately; it does not change the GitHub settings.
 - Work through the four open Scorecard maturity alerts honestly: complete a human-reviewed OpenSSF Best Practices assessment before adding a badge; allow the repository to age and remain active for `Maintained`; earn `Code-Review` through real independent reviews; enable review requirements only when a second reviewer exists. Do not manufacture history or dismiss maturity signals as code vulnerabilities.
-- Obtain provider-specific deletion evidence before enabling any external memory integration or making erasure/compliance claims. ForgeLoop currently ships no external-store deletion adapter.
+- ForgeLoop currently ships no external memory-store connector. Provider-specific deletion evidence is required before any such connector is shipped or third-party erasure is claimed; the core-only release may record a 90-day `not_applicable` scope review, with limitations stated in `docs/governance/README.md`.
 - Focused CLI and OpenCLI failure-path coverage was expanded on 2026-11-07. A local dogfood run on Windows with Python 3.14.4 and coverage 7.16.1 measured 74% for `cli.py`, 87% for `opencli.py`, and 79% overall on 2026-11-19. These are environment-specific observations, not a release threshold; keep testing these surfaces as features change.
 - CI dependency lock, Python 3.10 `tomli` pin, and paired CodeQL action update were merged in PR #61. Pull request state changes frequently; check the live GitHub queue rather than relying on a snapshot in this roadmap.
 - Keep the current adopter profile-only unless full-runtime adoption is explicitly made a core promise. A future managed installer needs ownership manifests, update/rollback rules, and modified-file-preserving uninstall tests on all supported platforms.
 - Revisit Python distribution only after resolving the PyPI name and import-namespace collision and packaging the full product.
 
-The 2026-09-24 closure audit is in `docs/checks/2026-09-24-production-closure-audit.md`. ForgeLoop is **not a production/stable go**; keep public status at source alpha until the human-review and Claude acceptance gates are closed.
+The 2026-09-24 closure audit is in `docs/checks/2026-09-24-production-closure-audit.md`. ForgeLoop is **not a production/stable go**; keep public status at source alpha until current Claude acceptance and all provider-erasure evidence gates are closed. Independent review may only be waived under the documented, time-limited governance exception.
 
 ## To-Do List Of Additions
 
