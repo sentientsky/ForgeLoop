@@ -10,6 +10,7 @@ ForgeLoop follows practical semantic versioning:
 
 ## Unreleased
 
+- align stable-gate regression expectations with expired Claude evidence and current external-provider scope
 - add an opt-in, human-reviewed capture-candidate flow; candidates are local, Git-ignored, and never auto-promoted
 - restrict candidate staging to owner-only POSIX permissions and refuse symlink-following file creation
 - add retrieval-ranking regression coverage without changing ranking behaviour

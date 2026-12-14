@@ -833,11 +833,15 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertFalse(source_report["stable_ready"])
         self.assertFalse(stable_report["ok"])
         stable_checks = {check["name"]: check["status"] for check in stable_report["checks"]}
-        self.assertEqual("pass", stable_checks["stable-claude-acceptance"])
-        self.assertEqual(
-            {"stable-independent-review", "stable-external-erasure-evidence"},
-            {name for name, status in stable_checks.items() if status == "block"},
-        )
+        self.assertEqual("block", stable_checks["stable-claude-acceptance"])
+        self.assertEqual("block", stable_checks["stable-independent-review"])
+        manifest = json.loads((root / "docs/release/stable-evidence.json").read_text(encoding="utf-8"))
+        expected_erasure_status = "pass" if manifest["external_erasure"]["status"] == "not_applicable" else "block"
+        self.assertEqual(expected_erasure_status, stable_checks["stable-external-erasure-evidence"])
+        expected_blockers = {"stable-claude-acceptance", "stable-independent-review"}
+        if expected_erasure_status == "block":
+            expected_blockers.add("stable-external-erasure-evidence")
+        self.assertEqual(expected_blockers, {name for name, status in stable_checks.items() if status == "block"})
 
     def test_release_gate_cli_reports_decision(self) -> None:
         root = Path(__file__).resolve().parents[1]

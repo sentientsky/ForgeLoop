@@ -11,7 +11,7 @@ Automated evidence:
 - Hosted CI tests Python 3.10 through 3.14 on Ubuntu, Windows, and macOS; lint, validation, and isolated CLI wheel smoke tests run on Ubuntu.
 - CodeQL and a bounded seeded fuzz workflow run on GitHub Actions.
 - `forgeloop compat` confirms profile files only. It does not launch external coding tools or prove they loaded instructions. The clean-session protocol is a manually executed, evidence-recorded behaviour check.
-- Claude Code CLI acceptance passed on 2026-11-12 and is recorded as current through 2026-12-12. Codex CLI passed on 2026-09-24, but refresh attempts on 2026-11-12 and 2026-11-19 were blocked by the local execution policy before files were read; the latest attempt also missed the pointer-first command criterion. Repeat it before presenting Codex acceptance as freshly verified. Evidence and limits are in `docs/compatibility/deployment-evals/2026-05-18-clean-session-acceptance.md`.
+- Claude Code CLI acceptance passed on 2026-11-12 but expired on 2026-12-12 and must be rerun. Codex CLI passed on 2026-09-24, but refresh attempts on 2026-11-12 and 2026-11-19 were blocked by the local execution policy before files were read; the latest attempt also missed the pointer-first command criterion. Repeat it before presenting Codex acceptance as freshly verified. Evidence and limits are in `docs/compatibility/deployment-evals/2026-05-18-clean-session-acceptance.md`.
 - The Python wheel is an internal smoke-test artifact only; no PyPI distribution is published.
 
 ## Before Stable Promotion
