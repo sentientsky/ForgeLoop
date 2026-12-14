@@ -5,6 +5,18 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    groups:
+      ci-toolchain:
+        patterns:
+          - "build"
+          - "certifi"
+          - "coverage"
+          - "editables"
+          - "hatchling"
+          - "pywin32-ctypes"
+          - "ruff"
+          - "tomli"
+          - "twine"
 
   - package-ecosystem: "pip"
     directory: "/"
@@ -17,3 +29,7 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    groups:
+      codeql-actions:
+        patterns:
+          - "github/codeql-action/*"
