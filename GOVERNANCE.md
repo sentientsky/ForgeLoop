@@ -49,3 +49,5 @@ Conduct concerns follow `CODE_OF_CONDUCT.md`. Vulnerabilities follow `SECURITY.m
 ## Changes To Governance
 
 Governance changes use the same pull request process and must remain open for at least seven days for public comment unless they close an urgent security gap. A change does not take effect before it is merged.
+
+For the initial adoption of the documented solo-maintainer stable-release waiver only, if no independent maintainer is available, the sole maintainer may merge the governance pull request after the seven-day period when all required automation passes, no critical or high security finding is open, and every substantive public comment has a recorded response and disposition. The maintainer must state publicly that no independent human approval occurred and accept responsibility for the decision. This one-time bootstrap resolves the review-policy deadlock; it does not authorize stable promotion by itself, and it does not create independent-review evidence. Future governance changes return to the normal review process.

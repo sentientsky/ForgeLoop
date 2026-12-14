@@ -43,4 +43,4 @@ The `independent_review` manifest entry uses `status: "waived"` and records `wai
 
 ## Review requirements
 
-This changes project governance and therefore must remain open for at least seven days for public comment, follow the normal pull-request process, and be reviewed for consistency with `GOVERNANCE.md`, `docs/RELEASE_CHECKLIST.md`, `docs/release/README.md`, the stable evidence schema, and its tests before adoption.
+This changes project governance and must remain open for at least seven days for public comment. As the initial adoption of the single-maintainer exception, the sole maintainer may merge it only after all required checks pass, no critical or high security finding is open, and every substantive public comment has a recorded response and disposition. The owner must publicly acknowledge that independent human approval did not occur. This one-time bootstrap does not itself pass the stable gate; it only adopts a transparent waiver policy. Future governance changes use the normal review process. Confirm consistency with `GOVERNANCE.md`, `docs/RELEASE_CHECKLIST.md`, `docs/release/README.md`, the stable evidence schema, and its tests before adoption.
