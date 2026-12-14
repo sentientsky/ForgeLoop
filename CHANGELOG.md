@@ -10,6 +10,7 @@ ForgeLoop follows practical semantic versioning:
 
 ## Unreleased
 
+- add a time-limited solo-maintainer risk-waiver path without representing it as independent human review
 - add an opt-in, human-reviewed capture-candidate flow; candidates are local, Git-ignored, and never auto-promoted
 - restrict candidate staging to owner-only POSIX permissions and refuse symlink-following file creation
 - add retrieval-ranking regression coverage without changing ranking behaviour

@@ -28,6 +28,12 @@ The author may not count their own review as an independent approval. While Forg
 
 Security controls, release workflows, secret handling, governance, and breaking changes need two maintainer approvals when two active maintainers are available. Before then, seek one independent reviewer with relevant experience and record any residual risk.
 
+### Stable-Release Solo-Maintainer Exception
+
+When no independent maintainer is available, a stable release may use a time-limited, explicit solo-maintainer risk waiver instead of claiming independent review. This is an exception, not equivalent assurance. The owner must record the accepted risk, state that no independent human review occurred, link the release pull request, confirm current branch-protection settings, and meet the checks and public review period in `docs/RELEASE_CHECKLIST.md`. The waiver expires within 90 days. AI review may be cited as supplemental analysis only, never as a human approval.
+
+The waiver cannot override failed required checks, unresolved critical or high security findings, expired external-tool evidence, or missing provider evidence. It does not change GitHub branch protection or imply two-person governance.
+
 Auto-merge may be enabled only after required reviews and checks are satisfied. Dependabot pull requests follow the same review rules as human contributions.
 
 ## Releases
@@ -42,4 +48,4 @@ Conduct concerns follow `CODE_OF_CONDUCT.md`. Vulnerabilities follow `SECURITY.m
 
 ## Changes To Governance
 
-Governance changes use the same pull request process and should remain open for at least seven days for public comment unless they close an urgent security gap.
+Governance changes use the same pull request process and must remain open for at least seven days for public comment unless they close an urgent security gap. A change does not take effect before it is merged.

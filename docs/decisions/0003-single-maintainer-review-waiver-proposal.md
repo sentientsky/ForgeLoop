@@ -1,0 +1,46 @@
+---
+type: decision
+date: 2026-12-14
+status: proposed
+tags: [governance, release, review]
+---
+
+# 0003: Time-Limited Solo-Maintainer Review Waiver (Proposal)
+
+Status: Proposed; not effective until reviewed and merged under `GOVERNANCE.md`.
+
+Issue: [#40](https://github.com/sentientsky/ForgeLoop/issues/40)
+
+## Context
+
+ForgeLoop currently has one active maintainer. Requiring an independent human approval before every stable promotion can make the gate permanently unavailable, but treating owner review, automation, or an AI review as independent approval would misstate the evidence.
+
+## Proposed rule
+
+Stable promotion may use a documented, time-limited solo-maintainer exception when no independent maintainer is available. The exception is a risk acceptance, not a review pass, and must be visible in the release evidence and public release notes.
+
+The exception must:
+
+- identify the maintainer accepting the risk and include their dated acknowledgement;
+- record that no independent human review occurred;
+- link to the reviewed release pull request and a supplemental AI review, if used, clearly labelled as AI-generated;
+- confirm all required CI, security, dependency, and release checks passed on the exact commit;
+- record unresolved findings and why they are acceptable, with no unresolved critical/high security finding;
+- require a minimum seven-day public review period for the release-critical change;
+- expire no later than 90 days after acknowledgement and require renewal for another stable promotion;
+- leave provider-erasure and external-tool acceptance gates unchanged. A waiver cannot create provider evidence or make an expired test current.
+
+The waiver must not be described as an independent review, a second-maintainer approval, or evidence that two-person governance exists. Normal branch-protection settings must be reported accurately; the waiver does not itself change GitHub settings.
+
+The `independent_review` manifest entry uses `status: "waived"` and records `waiver_owner`, `waiver_acknowledgement: "accepted-risk"`, `review_url`, `public_review_days`, `ci_status: "passed"`, `unresolved_critical_high: 0`, `independent_human_review: false`, `branch_protection_checked: true`, and a concise `branch_protection_summary`. `updated_on`, `valid_until`, and `evidence_path` remain mandatory. These are owner-supplied attestations; the gate validates their shape, not their truth.
+
+## Consequences
+
+- This permits an explicit, temporary owner risk decision without falsifying review history.
+- It does not remove the value of recruiting a second maintainer or establish equivalent assurance.
+- The stable gate should report the waiver as `waived` or `accepted-risk`, never as `independent review passed`.
+- Issue #40 may be closed as superseded only after this proposal has completed the governance review period, is merged, and the release gate has implemented the explicit waiver state. It must not be closed as evidence that an independent maintainer was found.
+
+## Review requirements
+
+This changes project governance and therefore must remain open for at least seven days for public comment, follow the normal pull-request process, and be reviewed for consistency with `GOVERNANCE.md`, `docs/RELEASE_CHECKLIST.md`, `docs/release/README.md`, the stable evidence schema, and its tests before adoption.

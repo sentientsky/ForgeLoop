@@ -6,7 +6,7 @@ import json
 import os
 import re
 import uuid
-from datetime import date
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .core import _contains_secret, slugify
@@ -59,7 +59,7 @@ def approve_candidate(root: Path, candidate_id: str, expected_fingerprint: str) 
         "---\n"
         "type: capture\n"
         "status: current\n"
-        f"valid_from: {date.today().isoformat()}\n"
+        f"valid_from: {datetime.now(timezone.utc).date().isoformat()}\n"
         "tags: [reviewed-candidate]\n"
         "---\n\n"
         f"# {candidate['title']}\n\n{candidate['body']}\n"
@@ -70,7 +70,7 @@ def approve_candidate(root: Path, candidate_id: str, expected_fingerprint: str) 
     if _is_link_like(root / "docs") or _is_link_like(output_dir):
         raise ValueError("Refusing to write into a symlinked capture directory")
     output_dir.mkdir(parents=True, exist_ok=True)
-    output = output_dir / f"{date.today().isoformat()}-{slugify(candidate['title'])}.md"
+    output = output_dir / f"{datetime.now(timezone.utc).date().isoformat()}-{slugify(candidate['title'])}.md"
     _write_new(output, content)
     candidate_path = root / ".forgeloop-candidates" / f"{candidate_id}.json"
     if _is_link_like(candidate_path):

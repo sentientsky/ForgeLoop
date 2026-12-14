@@ -5,7 +5,7 @@ import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
@@ -833,9 +833,12 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertFalse(source_report["stable_ready"])
         self.assertFalse(stable_report["ok"])
         stable_checks = {check["name"]: check["status"] for check in stable_report["checks"]}
-        self.assertEqual("pass", stable_checks["stable-claude-acceptance"])
         self.assertEqual(
-            {"stable-independent-review", "stable-external-erasure-evidence"},
+            {
+                "stable-claude-acceptance",
+                "stable-independent-review",
+                "stable-external-erasure-evidence",
+            },
             {name for name, status in stable_checks.items() if status == "block"},
         )
 
@@ -887,6 +890,99 @@ class ReleaseGateTests(unittest.TestCase):
 
         self.assertTrue(report["ok"])
         self.assertTrue(report["stable_ready"])
+
+    def test_stable_gate_accepts_explicit_solo_maintainer_risk_waiver(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self._write_release_fixture(root)
+            evidence = self._passing_stable_evidence()
+            today = datetime.now(timezone.utc).date()
+            evidence["independent_review"] = {
+                "status": "waived",
+                "updated_on": today.isoformat(),
+                "valid_until": (today + timedelta(days=90)).isoformat(),
+                "evidence_path": "docs/evidence/review.md",
+                "waiver_owner": "sentientsky",
+                "waiver_acknowledgement": "accepted-risk",
+                "review_url": "https://github.com/example/repo/pull/2",
+                "public_review_days": 7,
+                "ci_status": "passed",
+                "unresolved_critical_high": 0,
+                "independent_human_review": False,
+                "branch_protection_checked": True,
+                "branch_protection_summary": "Zero required approvals; owner-only review remains a disclosed limitation.",
+            }
+            (root / "docs/release/stable-evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+
+            with patch("forgeloop.release_gate.doctor_report", return_value={"ok": True}):
+                report = release_gate_report(root, target="stable")
+
+        review_check = next(item for item in report["checks"] if item["name"] == "stable-independent-review")
+        self.assertTrue(report["stable_ready"])
+        self.assertEqual("pass", review_check["status"])
+        self.assertIn("no independent human review is asserted", review_check["message"])
+        self.assertEqual("not-performed", review_check["details"]["independent_human_review"])
+
+    def test_stable_gate_rejects_waiver_that_misstates_human_review(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self._write_release_fixture(root)
+            evidence = self._passing_stable_evidence()
+            today = datetime.now(timezone.utc).date()
+            evidence["independent_review"] = {
+                "status": "waived",
+                "updated_on": today.isoformat(),
+                "valid_until": (today + timedelta(days=90)).isoformat(),
+                "evidence_path": "docs/evidence/review.md",
+                "waiver_owner": "sentientsky",
+                "waiver_acknowledgement": "accepted-risk",
+                "review_url": "https://github.com/example/repo/pull/2",
+                "public_review_days": 7,
+                "ci_status": "passed",
+                "unresolved_critical_high": 0,
+                "independent_human_review": True,
+                "branch_protection_checked": True,
+                "branch_protection_summary": "Owner-only review.",
+            }
+            (root / "docs/release/stable-evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+
+            with patch("forgeloop.release_gate.doctor_report", return_value={"ok": True}):
+                report = release_gate_report(root, target="stable")
+
+        review_check = next(item for item in report["checks"] if item["name"] == "stable-independent-review")
+        self.assertFalse(report["stable_ready"])
+        self.assertEqual("block", review_check["status"])
+        self.assertIn("no independent human review occurred", review_check["message"])
+
+    def test_stable_gate_rejects_solo_waiver_over_90_days(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self._write_release_fixture(root)
+            evidence = self._passing_stable_evidence()
+            today = datetime.now(timezone.utc).date()
+            evidence["independent_review"] = {
+                "status": "waived",
+                "updated_on": today.isoformat(),
+                "valid_until": (today + timedelta(days=91)).isoformat(),
+                "evidence_path": "docs/evidence/review.md",
+                "waiver_owner": "sentientsky",
+                "waiver_acknowledgement": "accepted-risk",
+                "review_url": "https://github.com/example/repo/pull/2",
+                "public_review_days": 7,
+                "ci_status": "passed",
+                "unresolved_critical_high": 0,
+                "independent_human_review": False,
+                "branch_protection_checked": True,
+                "branch_protection_summary": "Owner-only review.",
+            }
+            (root / "docs/release/stable-evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+
+            with patch("forgeloop.release_gate.doctor_report", return_value={"ok": True}):
+                report = release_gate_report(root, target="stable")
+
+        review_check = next(item for item in report["checks"] if item["name"] == "stable-independent-review")
+        self.assertEqual("block", review_check["status"])
+        self.assertIn("may not exceed 90 days", review_check["message"])
 
     def test_stable_gate_requires_canonical_clean_session_tree_status(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
