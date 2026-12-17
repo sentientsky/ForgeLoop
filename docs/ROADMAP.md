@@ -17,7 +17,7 @@ Automated evidence:
 ## Before Stable Promotion
 
 - Keep `docs/release/stable-evidence.json` blocked until each linked evidence record is current, reviewed, complete, and has a valid expiry. The manifest prevents documentation wording changes from silently changing the stable-release decision; it is not proof on its own.
-- Refresh Claude Code clean-session acceptance before its 2026-12-12 expiry or after material instruction/client changes. Add desktop/UI acceptance only if a specific desktop integration is claimed.
+- Refresh the expired Claude Code clean-session acceptance before stable promotion and after material instruction/client changes. Add desktop/UI acceptance only if a specific desktop integration is claimed.
 - Add a second trusted maintainer. Until then, independent human review is unavailable; do not count AI review or self-approval as a substitute.
 - Change branch protection to require at least one independent approval and code-owner review after a second maintainer is active. Current protection enforces nine CI contexts, but requires zero approvals and does not require code-owner review.
 - Work through the four open Scorecard maturity alerts honestly: complete a human-reviewed OpenSSF Best Practices assessment before adding a badge; allow the repository to age and remain active for `Maintained`; earn `Code-Review` through real independent reviews; enable review requirements only when a second reviewer exists. Do not manufacture history or dismiss maturity signals as code vulnerabilities.

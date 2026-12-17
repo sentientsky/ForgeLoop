@@ -13,7 +13,7 @@ For repeatable clean-session prompts, see `docs/compatibility/deployment-evals/2
 
 | Tool | Profile level | Entry point | Evidence | Limitation |
 | --- | --- | --- | --- | --- |
-| Claude Code | Primary profile | `CLAUDE.md`, `.claude/skills/` | Profile files validated by CI; one fresh read-only CLI acceptance passed on 2026-11-12 after a prior OAuth failure | CLI instruction path only; does not prove Claude Desktop, full feature coverage, or future versions. |
+| Claude Code | Primary profile | `CLAUDE.md`, `.claude/skills/` | Profile files validated by CI; last read-only CLI acceptance passed on 2026-11-12 and expired on 2026-12-12; rerun required | CLI instruction path only; does not prove Claude Desktop, full feature coverage, or future versions. |
 | Codex | Primary profile | `AGENTS.md` | Files validated by CI; read-only Codex CLI acceptance passed on 2026-12-14 against the clarified prompt | CLI instruction path only; does not prove Codex desktop, all models, or runtime command behaviour. Uses portable instructions rather than Claude skills. |
 | Cursor | Profile provided | `.cursor/rules/forgeloop.mdc` | File presence only | Confirm rule activation and behaviour in the current client. |
 | GitHub Copilot | Profile provided | `.github/copilot-instructions.md` | File presence only | Workspace behaviour depends on Copilot client support. |
