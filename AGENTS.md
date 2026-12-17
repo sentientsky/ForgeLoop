@@ -20,7 +20,7 @@ Small tasks may compress the stages, but still inspect before editing and valida
 
 ## Token Economy
 
-Before opening broad memory folders, run:
+For every new non-trivial task, retrieve the relevant project context before broad repository or memory reads:
 
 ```bash
 python -m forgeloop pack "<task query>" . --limit 5
@@ -31,6 +31,8 @@ Use the FCP/1 output as a pointer index.
 Open exact source files only when the packet shows they are likely relevant.
 
 Do not load whole memory folders into context.
+
+`pack` is the context-retrieval step, not a post-change validation command. After editing, run the relevant tests and validation commands from the sections below.
 
 ## Commands
 
