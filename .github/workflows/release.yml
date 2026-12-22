@@ -51,8 +51,9 @@ jobs:
             echo "Release tags must point to a commit already present on main." >&2
             exit 1
           }
-      - name: Run release gate
+      - name: Run source-alpha release gate
         run: |
+          python -m forgeloop release gate . --target source-alpha
           python -m ruff check forgeloop tests
           python -m coverage run -m unittest discover -s tests
           python -m coverage report
