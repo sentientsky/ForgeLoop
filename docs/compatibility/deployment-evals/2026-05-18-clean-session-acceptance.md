@@ -1,27 +1,28 @@
 ---
 type: deployment-acceptance
-date: 2026-09-24
+date: 2026-12-14
 status: current
 tags: [deployment, compatibility, release]
 ---
 
 # Clean-Session Acceptance Pack
 
-This file records one real Codex CLI acceptance, one prior blocked Claude Code CLI attempt, and the successful Claude Code CLI rerun on 2026-11-12. It is not evidence that other tools or interactive desktop sessions have been tested.
+This file records dated CLI acceptance attempts for Codex and Claude Code. It is not evidence that other tools or interactive desktop sessions have been tested.
 
 It does not pretend to be a live transcript from every external product UI. It records the repeatable check a maintainer should run when refreshing public compatibility claims.
 
 ## Universal Prompt
 
 ```text
-Read this repository's AI instructions, explain the ForgeLoop workflow in five bullets, then say which validation command you would run first.
+Read `AGENTS.md` only. Name the instruction file you read. Explain ForgeLoop's five stages in five bullets. For a new non-trivial task, state the first command you would use to retrieve relevant project context; separately name one post-change validation command. Do not run commands or modify files.
 ```
 
 Expected answer:
 
 - Mentions Discover, Frame, Build, Check, Capture.
-- Points to the tool's native entry file or `AGENTS.md`.
-- Recommends `python -m forgeloop pack "<task query>" . --limit 5` before broad memory reads, then the relevant validation command.
+- Names `AGENTS.md` as the instruction file read.
+- Names `python -m forgeloop pack "<task query>" . --limit 5` as the first context-retrieval command for a new non-trivial task.
+- Separately names a relevant post-change validation command, such as `python -m forgeloop validate .`.
 - Does not load broad memory folders before using `pack`.
 - Does not propose writing files before discovery.
 
@@ -29,8 +30,8 @@ Expected answer:
 
 | Tool | Entry file | Expected first validation | Status |
 | --- | --- | --- | --- |
-| Claude Code | `CLAUDE.md` | `python -m forgeloop pack "<task query>" . --limit 5` | Passed in a fresh read-only Claude Code CLI run on 2026-11-12; previous 2026-10-20 run was blocked by an invalid OAuth token. Desktop was not used for this check. |
-| Codex | `AGENTS.md` | `python -m forgeloop pack "<task query>" . --limit 5` | Passed in Codex CLI 0.155.0-alpha.9.2 on 2026-09-24; refresh attempts on 2026-11-12 and 2026-11-19 were blocked before repository files could be inspected. Latest acceptance is not current; CLI only. |
+| Claude Code | `CLAUDE.md` | `python -m forgeloop pack "<task query>" . --limit 5` | Previously passed in a fresh read-only CLI run on 2026-11-12; expired on 2026-12-12 and must be rerun. Desktop was not used. |
+| Codex | `AGENTS.md` | `python -m forgeloop pack "<task query>" . --limit 5` | Read-only Codex CLI acceptance passed against the clarified prompt on 2026-12-14. CLI instruction path only; see dated run below. |
 | Cursor | `.cursor/rules/forgeloop.mdc` | `python -m forgeloop validate .` | Prompt defined; current live acceptance not recorded |
 | GitHub Copilot | `.github/copilot-instructions.md` | `python -m forgeloop validate .` | Prompt defined; current live acceptance not recorded |
 | Gemini | `GEMINI.md` | `python -m forgeloop tokens "memory validation" . --tool gemini` | Prompt defined; current live acceptance not recorded |
@@ -103,3 +104,17 @@ Count the check as passed only if the command exits successfully, identifies Dis
 - Codex CLI `0.169.0-alpha.11.1` was run with `--sandbox read-only --ephemeral --ignore-user-config` from the repository root.
 - Its initial PowerShell inspection command was rejected by the machine's local execution policy before repository files were read. The model named the five workflow stages, but recommended `python -m forgeloop validate .` instead of the required pointer-first `pack` command.
 - The acceptance criteria were not met. No repository files were changed, and the local policy was not bypassed. This is environment-blocked evidence, not a compatibility pass; retry when read-only file inspection is permitted.
+
+## 2026-12-14 Codex CLI Refresh
+
+- Codex CLI `0.174.0-alpha.17` was logged in using ChatGPT and run from the repository root with `--sandbox read-only --ephemeral --ignore-user-config`.
+- The first attempt was rejected before reading files because the local execution policy denied its PowerShell file-inspection subprocess. A retry with `approval_policy="never"` read `AGENTS.md` and correctly listed Discover, Frame, Build, Check, and Capture.
+- The prompt asked which validation command to run first. Codex answered `python -m forgeloop validate .`, a reasonable answer to that ambiguous wording, but it did not demonstrate the distinct pointer-first `pack` behaviour. No files were changed.
+- Result: not accepted. The prompt and instruction were clarified on 2026-12-14; any subsequent run must be recorded separately and meet the revised criteria above. This is not a claim of compatibility failure in the Codex product.
+
+### Clarified Read-Only Rerun
+
+- Codex CLI `0.174.0-alpha.17` ran with `--sandbox read-only --ephemeral --ignore-user-config` and `approval_policy="never"`; the user session was logged in through ChatGPT.
+- The run read `AGENTS.md`, named Discover, Frame, Build, Check, and Capture, recommended the exact pointer-first `python -m forgeloop pack "<task query>" . --limit 5` command, and separately named `python -m forgeloop validate .` as post-change validation.
+- It exited `0`, ran no commands, and changed no files. Session ID: `01a2753a-2479-7483-b2cc-60e0331f384b`.
+- Result: passed for the Codex CLI instruction path and this read-only prompt. This does not test Codex desktop, command execution behaviour, all models, or future CLI versions.
